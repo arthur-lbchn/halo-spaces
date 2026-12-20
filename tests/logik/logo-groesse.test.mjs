@@ -33,3 +33,10 @@ test("Logo-Größe: SVG, JPEG und Unsinn sind unbekannt", () => {
   assert.equal(iconPixels(new Uint8Array([])), 0);
   assert.equal(iconPixels(null), 0);
 });
+
+test("Logo-Domain: Alias ersetzt Domain und Basisdomain, sonst unverändert", () => {
+  const { logoDomains } = lade();
+  assert.deepEqual([...logoDomains("status.freethought.group")], ["freethought.uk", "freethought.uk"]);
+  assert.deepEqual([...logoDomains("freethought.group")], ["freethought.uk", "freethought.uk"]);
+  assert.deepEqual([...logoDomains("mail.example.co.uk")], ["mail.example.co.uk", "example.co.uk"]);
+});

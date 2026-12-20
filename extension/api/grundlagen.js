@@ -58,6 +58,16 @@ function log(...parts) {
 // Hilfsfunktionen
 // ---------------------------------------------------------------------------
 
+// Fork: Domains, deren Website ein falsches Logo liefert, bekommen das Logo einer anderen Domain
+const LOGO_ALIAS = { "freethought.group": "freethought.uk" };
+
+// Domain und Basisdomain, unter denen das Logo eines Absenders gesucht wird (mit LOGO_ALIAS)
+function logoDomains(domain) {
+  const org = orgDomain(domain);
+  const alias = LOGO_ALIAS[org];
+  return alias ? [alias, alias] : [domain, org];
+}
+
 function orgDomain(domain) {
   // Thunderbirds Liste der Domain-Endungen (co.uk, com.pl, co.kr …)
   try {
@@ -1110,8 +1120,8 @@ class AvatarResolver {
       debugLog("avatar", email, "Initialen (Freemail)");
       return null;
     }
-    let logo = await this.domainLogo(domain, org);
-    let used = org;
+    let logo = await this.domainLogo(...logoDomains(domain));
+    let used = logoDomains(domain)[1];
     // Versand über fremde Dienste (z. B. brave.discoursemail.com): Die Marke
     // steckt dann oft nur in der Message-ID (…@community.brave.app). Nur
     // nutzen, wenn ihr Name auch im Absender vorkommt – sonst kämen Logos von
