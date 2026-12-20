@@ -1034,6 +1034,28 @@ function manifestIcons(text) {
     .map(i => i.src);
 }
 
+// Kleinere Kante eines PNG-, GIF- oder ICO-Bilds in Pixeln (ICO: größter Eintrag); 0, wenn unbekannt (SVG, JPEG …).
+// Gebraucht, um winzige Favicons zu verwerfen, die im Kreis verschwommen aussähen.
+function iconPixels(buf) {
+  const b = buf || [];
+  const be32 = i => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+  if (b.length >= 24 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4e && b[3] == 0x47) {
+    return Math.min(be32(16), be32(20));
+  }
+  if (b.length >= 10 && b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46) {
+    return Math.min(b[6] | (b[7] << 8), b[8] | (b[9] << 8));
+  }
+  if (b.length >= 6 && b[0] == 0 && b[1] == 0 && b[2] == 1 && b[3] == 0) {
+    let best = 0;
+    for (let i = 0, n = b[4] | (b[5] << 8); i < n && 6 + 16 * i + 1 < b.length; i++) {
+      best = Math.max(best, Math.min(b[6 + 16 * i] || 256, b[7 + 16 * i] || 256));
+    }
+    return best;
+  }
+  return 0;
+}
+const ICON_MIN_PX = 48;
+
 // Anteil der Kreisbreite, den eine Kachel mit Eckradius ρ einnehmen darf, damit ihre runden Ecken gerade den
 // Kreisrand berühren: Kante = Kreis / (√2 − 2ρ(√2 − 1)), höchstens 100 %
 function kachelAnteil(rho) {
@@ -1440,7 +1462,8 @@ class AvatarResolver {
         for (const tag of links) {
           const rel = (tag.match(/\brel\s*=\s*["']?([^"'>]+)/i) || [])[1] || "";
           const href = (tag.match(/\bhref\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
-          if (!href || !/icon/i.test(rel)) {
+          // mask-icon ist eine einfarbige Maske für angeheftete Tabs, kein Logo (oft ohne Maße: verzerrt)
+          if (!href || !/icon/i.test(rel) || /mask-icon/i.test(rel)) {
             continue;
           }
           const sizes = (tag.match(/\bsizes\s*=\s*["']?(\d+)/i) || [])[1];
@@ -1500,6 +1523,11 @@ class AvatarResolver {
         }
         const buf = new Uint8Array(await res.arrayBuffer());
         if (buf.length < 100 || buf.length > 512 * 1024) {
+          continue;
+        }
+        // winzige Favicons (16 oder 32 px) sähen im Kreis verschwommen aus: lieber Initialen
+        const px = iconPixels(buf);
+        if (px && px < ICON_MIN_PX) {
           continue;
         }
         const small = !/apple-touch-icon|\.svg/i.test(url) && buf.length < 6000;
