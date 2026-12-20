@@ -1798,7 +1798,11 @@ class EnhancerMailliste {
 
         if (mode == "smart") {
           if (li.hasAttribute("data-server-type")) {
-            setAttr(li, "data-mc-hide", allShown); // Konto-Abschnitte gibt es unten schon
+            // Fork: ohne „All Folders“ leere Lokale Ordner wie dort ausblenden (der Suchordner braucht die Zeile im
+            // Baum, sichtbar sein muss sie nicht)
+            const emptyLocal = li.dataset.serverType == "none" && hideLocal &&
+              MailServices.accounts.accounts.some(a => a.incomingServer && a.incomingServer.type != "none");
+            setAttr(li, "data-mc-hide", allShown || emptyLocal); // Konto-Abschnitte gibt es unten schon
             continue;
           }
           if (topLevel) {

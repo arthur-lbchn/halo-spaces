@@ -30782,7 +30782,15 @@ Neu
         # Fork: mit Thunderbirds „Lokale Ordner ausblenden“ fehlte dem Suchordner die Zeile, die Suche zeigte nichts
         res = m.js(r"""
           const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
-          const f = MailServices.accounts.localFoldersServer.rootFolder.getChildNamed("Suchtest");
+          try { MailServices.accounts.localFoldersServer; } catch { MailServices.accounts.createLocalMailAccount(); await ruhig(500); }
+          const root = MailServices.accounts.localFoldersServer.rootFolder;
+          if (!root.containsChildNamed("Suchtest")) { root.createSubfolder("Suchtest", null); await bis(() => root.containsChildNamed("Suchtest"), "Ordner Suchtest angelegt", 3000); await ruhig(800); }
+          const f = root.getChildNamed("Suchtest"); const lf = f.QueryInterface(Ci.nsIMsgLocalMailFolder);
+          if (!f.getTotalMessages(false)) {
+            lf.addMessage("From: Shop <shop@example.invalid>\r\nTo: Halo <h@example.invalid>\r\nSubject: Rechnung Oktober\r\nDate: 12 Oct 2026 09:00:00 +0200\r\nMessage-ID: <halo-search-hl-1@example.invalid>\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nIhre Rechnung.\r\n");
+            lf.addMessage("From: Shop <shop@example.invalid>\r\nTo: Halo <h@example.invalid>\r\nSubject: Ganz anderes Thema\r\nDate: 13 Oct 2026 09:00:00 +0200\r\nMessage-ID: <halo-search-hl-2@example.invalid>\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nNichts zu sehen.\r\n");
+            await bis(() => f.getTotalMessages(false) >= 2, "Testmails in Suchtest gespeichert", 4000); await ruhig(1000);
+          }
           const a3 = await toMail(); a3.displayFolder(f.URI); await bis(() => a3.gFolder?.URI == f.URI, "Ordner Suchtest angezeigt", 5000); await ruhig(500);
           Services.xulStore.setValue("chrome://messenger/content/messenger.xhtml", "folderPaneLocalFolders", "hidden", "true");
           a3.folderPane.hideLocalFolders = true; await ruhig(800);
