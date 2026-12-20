@@ -1290,18 +1290,19 @@ body.layout-wide {
 /* Konten unter All Inboxes/All Sent ohne das wiederholte Ordnersymbol (Maintainer
    17.11.2026: „ok dann setzen wir A um“): der Kontopunkt steht unter dem Text
    der Zeile darüber (x = 77), der Name dahinter (x = 92); „Local Folders“ hat
-   keinen Punkt, sein Name steht trotzdem bei 92 */
-#folderTree > li[data-mode="smart"] > ul > li > ul > li > .container .icon {
+   keinen Punkt, sein Name steht trotzdem bei 92. Fork: nur unter Sammelordnern, nicht bei den Ordnern eines
+   Kontos, das in „Unified Folders“ ohne „All Folders“ als Zeile erscheint (dort fehlte sonst das Symbol) */
+#folderTree > li[data-mode="smart"] > ul > li:not([data-server-type]) > ul > li > .container .icon {
   display: none !important;
 }
 
-#folderTree > li[data-mode="smart"] > ul > li > ul > li > .container {
+#folderTree > li[data-mode="smart"] > ul > li:not([data-server-type]) > ul > li > .container {
   /* ohne Symbol fällt auch dessen Abstand weg: 9 px weniger, damit der
      Punkt bei 77 steht */
   padding-inline-start: calc(var(--mt-fav-row-start) + var(--mt-fav-level) - 9px) !important;
 }
 
-#folderTree > li[data-mode="smart"] > ul > li > ul > li:not([style*="--mc-acc"]) > .container .name {
+#folderTree > li[data-mode="smart"] > ul > li:not([data-server-type]) > ul > li:not([style*="--mc-acc"]) > .container .name {
   padding-inline-start: 15px !important;
 }
 
