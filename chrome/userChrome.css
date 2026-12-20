@@ -3363,26 +3363,6 @@ findbar .findbar-closebutton[data-mc-label] > .toolbarbutton-icon {
   min-width: min(160px, var(--mc-search-fit, 160px), var(--mc-search-lock, 160px)) !important;
 }
 
-/* Fork: in der Mail steht das Suchfeld im Listenkopf über der Mailliste, an der Stelle von Ordnername und Zahl
-   (der Platzhalter nennt den Ordner), vor den Knöpfen Filter und „…“ (80 px); die Knopfleiste rechts behält alle
-   Knöpfe. Gleiche Kanten wie #mcListHeader */
-:root[mc-mail]:not([mc-tab="mailMessageTab"]) #unifiedToolbarContent > li[item-id="search-bar"] {
-  --mc-lh-start: max(calc(var(--mc-sidebar-right, 0px) + 16px), var(--mc-tl-header));
-  position: absolute !important;
-  top: 7px !important;
-  inset-inline-start: var(--mc-lh-start) !important;
-  width: calc(var(--mc-lh-right, var(--mc-list-right, 0px)) - var(--mc-lh-start) - 8px - 88px) !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  flex: none !important;
-  margin: 0 !important;
-  z-index: 2 !important;
-}
-
-:root[mc-mail]:not([mc-tab="mailMessageTab"]) #mcListHeader .mc-lh-text {
-  visibility: hidden !important;
-}
-
 /* Thunderbird gibt dem Suchfeld innen 5em Mindestbreite – sonst bliebe es
    bei rund 80 px stehen und Knöpfe müssten weichen, bevor es zur Lupe wird */
 #unifiedToolbarContent > li[item-id="search-bar"] :is(.search-bar, global-search-bar) {

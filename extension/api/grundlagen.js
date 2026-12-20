@@ -1589,12 +1589,6 @@ function rowTail(doc) {
   return Math.max(0, Math.round(row.right - content.right));
 }
 
-// Fork: in der Mail steht das Suchfeld im Listenkopf über der Mailliste (userChrome.css), nicht in der Knopfleiste –
-// die Knopfleiste braucht dort keinen Platz dafür
-function searchInRow(doc) {
-  return !doc?.documentElement?.hasAttribute("mc-mail");
-}
-
 // minimal: nur die Pillen, die bei Platzmangel nie weichen (KEEP_PILLS), der
 // Überlauf-Knopf und das Suchfeld in seiner kleinsten sinnvollen Breite – für
 // Ziehgrenzen
@@ -1627,7 +1621,7 @@ function toolbarNeed(doc, minimal = false, searchMin = 160) {
     }
     const cs = win.getComputedStyle(li);
     const margins = (parseFloat(cs.marginInlineStart) || 0) + (id == "write-message" ? 12 : parseFloat(cs.marginInlineEnd) || 0);
-    need += (id == "search-bar" ? (!searchInRow(doc) ? 0 : minimal ? searchMin : 333) : li.getBoundingClientRect().width) + margins;
+    need += (id == "search-bar" ? (minimal ? searchMin : 333) : li.getBoundingClientRect().width) + margins;
   }
   if (!minimal) {
     const ov = doc.getElementById(OVERFLOW_ID);
