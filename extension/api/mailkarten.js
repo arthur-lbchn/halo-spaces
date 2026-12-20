@@ -685,6 +685,14 @@ class EnhancerMailkarten {
           this.searchPrevURI = a3.gFolder.URI;
         }
         wrapper.cleanUpMessageDatabase();
+        // Fork: Thunderbirds „Lokale Ordner ausblenden“ nimmt dem Suchordner (unter Lokale Ordner) seine Zeile, ohne
+        // Zeile zeigt displayFolder nichts an und die Suche blieb ohne Treffer; halo blendet leere Lokale Ordner
+        // ohnehin selbst aus (data-mc-hide), darum Thunderbirds Schalter zurücknehmen
+        if (a3.folderPane?.hideLocalFolders) {
+          Services.xulStore.setValue("chrome://messenger/content/messenger.xhtml", "folderPaneLocalFolders", "hidden", "false");
+          a3.folderPane.hideLocalFolders = false;
+          log("search: Lokale Ordner wieder eingeblendet (Suchordner brauchte seine Zeile)");
+        }
         a3.displayFolder(folder.URI);
         // frisch angelegt: die Ordnerliste hat die Zeile evtl. erst gleich
         if (!this.isSearchFolder(a3.gFolder)) {

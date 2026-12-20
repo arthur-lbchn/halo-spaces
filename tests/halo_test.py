@@ -30778,6 +30778,23 @@ Neu
         return ok, f"{res}"
     check("Suche: alle Postfächer, Datum, Trefferzahl, Markierung, zurück zum Ordner", mail_search, results)
 
+    def mail_search_hidden_local():
+        # Fork: mit Thunderbirds „Lokale Ordner ausblenden“ fehlte dem Suchordner die Zeile, die Suche zeigte nichts
+        res = m.js(r"""
+          const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+          const f = MailServices.accounts.localFoldersServer.rootFolder.getChildNamed("Suchtest");
+          const a3 = await toMail(); a3.displayFolder(f.URI); await bis(() => a3.gFolder?.URI == f.URI, "Ordner Suchtest angezeigt", 5000); await ruhig(500);
+          Services.xulStore.setValue("chrome://messenger/content/messenger.xhtml", "folderPaneLocalFolders", "hidden", "true");
+          a3.folderPane.hideLocalFolders = true; await ruhig(800);
+          const bar = d.querySelector("#unifiedToolbarContent global-search-bar");
+          const fire = (type, text) => bar.dispatchEvent(new CustomEvent(type, { detail: text, cancelable: true }));
+          fire("search", "rechnung"); await until(() => a3.gDBView?.rowCount == 1, 6000); await ruhig(500);
+          const out = { rows: a3.gDBView?.rowCount, search: /halo\.spaces%20search/.test(a3.gFolder?.URI || ""), hidden: a3.folderPane.hideLocalFolders };
+          fire("autocomplete", ""); await ruhig(1500);
+          return out;""")
+        return res["rows"] == 1 and res["search"] and res["hidden"] is False, f"{res}"
+    check("Suche: findet auch mit „Lokale Ordner ausblenden“ (Fork)", mail_search_hidden_local, results)
+
     def mail_search_address():
         # Suche nach einer Adresse, die in der Karte nicht steht: wie Apple Mail ist der angezeigte Name des Absenders
         # ganz gelb, Wort für Wort (die Lücke bleibt frei); ein Wort aus dem Betreff markiert weiter nur das Wort
