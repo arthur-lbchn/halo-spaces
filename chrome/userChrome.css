@@ -1287,6 +1287,12 @@ body.layout-wide {
   padding-inline-start: calc(var(--mt-fav-row-start) + var(--depth, 0) * var(--mt-fav-level)) !important;
 }
 
+/* Fork: in „Unified Folders“ ohne „All Folders“ stehen die Ordner eines Kontos (Konto als Zeile darüber) in derselben
+   Spalte wie Drafts, Sent … der Favoriten, nicht eine Stufe tiefer */
+#folderTree > li[data-mode="smart"] > ul > li[data-server-type] li > .container {
+  padding-inline-start: calc(var(--mt-fav-row-start) + (var(--depth, 1) - 1) * var(--mt-fav-level)) !important;
+}
+
 /* Konten unter All Inboxes/All Sent ohne das wiederholte Ordnersymbol (Maintainer
    17.11.2026: „ok dann setzen wir A um“): der Kontopunkt steht unter dem Text
    der Zeile darüber (x = 77), der Name dahinter (x = 92); „Local Folders“ hat
