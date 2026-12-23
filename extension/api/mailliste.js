@@ -1271,6 +1271,55 @@ class EnhancerMailliste {
     });
   }
 
+  // Klick auf die Benachrichtigung einer neuen Mail (und andere Sprünge zu
+  // einer Mail, MsgDisplayMessageInFolderTab → selectMessage): Thunderbird
+  // klappt dafür ihren Faden auf. Wie Apple Mail bleibt ein zugeklappter Faden
+  // zu und wird als Ganzes gewählt, wenn die Mail seine neueste ist – die
+  // Konversation zeigt sie dann zuoberst. Ältere Mails bleiben bei Thunderbird
+  hookSelectMessage(win) {
+    const orig = win.selectMessage;
+    if (typeof orig != "function" || orig.__mcThread) {
+      return;
+    }
+    const wrapped = function (hdr, ...rest) {
+      let hidden = false;
+      try {
+        hidden = win.gDBView?.findIndexOfMsgHdr(hdr, false) == 0xffffffff; // nsMsgViewIndex_None
+      } catch {} // gewollt: ohne Ansicht wie sichtbar behandeln (nichts tun)
+      const result = orig.call(this, hdr, ...rest);
+      try {
+        const view = win.gDBView, tree = win.threadTree;
+        if (!hidden || !Services.prefs.getBoolPref("extensions.mailcards.fullConversation", true) ||
+            !win.gViewWrapper?.showThreaded || view?.numSelected != 1 || view.hdrForFirstSelectedMessage != hdr) {
+          return result;
+        }
+        let root = tree.selectedIndex;
+        while (root > 0 && view.getLevel(root) > 0) {
+          root--;
+        }
+        let newest = true;
+        for (let i = root; i < view.rowCount && (i == root || view.getLevel(i) > 0); i++) {
+          newest &&= view.getMsgHdrAt(i).date <= hdr.date;
+        }
+        if (root != tree.selectedIndex && newest && view.isContainer(root) && view.isContainerOpen(root)) {
+          view.toggleOpenState(root);
+          tree.selectedIndex = root;
+          tree.scrollToIndex?.(root);
+        }
+      } catch (e) {
+        log("select message thread error", String(e).slice(0, 160));
+      }
+      return result;
+    };
+    wrapped.__mcThread = true;
+    win.selectMessage = wrapped;
+    this.addWinRestorer(win, () => {
+      if (win.selectMessage === wrapped) {
+        win.selectMessage = orig;
+      }
+    });
+  }
+
   patch(win, attempt) {
     // Merkmal an der Seite selbst: lädt Thunderbird die Mailansicht neu, bleibt
     // das Fensterobjekt dasselbe, die Seite (und ihre Karten) aber ist neu
@@ -1306,6 +1355,7 @@ class EnhancerMailliste {
     safely("sort menu", () => this.hookSortMenu(doc));
     safely("unread filter", () => this.hookUnreadFilter(win));
     safely("open thread", () => this.hookOpenThread(win));
+    safely("select message", () => this.hookSelectMessage(win));
     safely("remind menu", () => Remind.hookMenu(win.document));
     safely("follow up", () => FollowUp.hook(win));
     safely("arrivals", () => this.hookArrivals(win));

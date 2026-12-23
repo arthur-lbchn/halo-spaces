@@ -30803,6 +30803,37 @@ Neu
         return res["rows"] == 1 and res["search"] and res["hidden"] is False, f"{res}"
     check("Suche: findet auch mit „Lokale Ordner ausblenden“ (Fork)", mail_search_hidden_local, results)
 
+    def jump_keeps_thread():
+        # Fork: Klick auf die Benachrichtigung (MsgDisplayMessageInFolderTab) klappte den Faden der neuen Mail auf
+        res = m.js(r"""
+          const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+          try { MailServices.accounts.localFoldersServer; } catch { MailServices.accounts.createLocalMailAccount(); await ruhig(500); }
+          const root = MailServices.accounts.localFoldersServer.rootFolder;
+          if (!root.containsChildNamed("Fadentest")) { root.createSubfolder("Fadentest", null); await bis(() => root.containsChildNamed("Fadentest"), "Ordner Fadentest angelegt", 3000); await ruhig(800); }
+          const f = root.getChildNamed("Fadentest"); const lf = f.QueryInterface(Ci.nsIMsgLocalMailFolder);
+          const mail = (n, subj, refs) => `From: P${n} <p${n}@example.invalid>\r\nTo: h@example.invalid\r\nSubject: ${subj}\r\nDate: ${n} Dec 2026 09:00:00 +0100\r\nMessage-ID: <halo-jump-${n}@example.invalid>\r\n${refs}Content-Type: text/plain\r\n\r\nText ${n}\r\n`;
+          if (!f.getTotalMessages(false)) {
+            lf.addMessage(mail(1, "Faden", ""));
+            lf.addMessage(mail(2, "Re: Faden", "References: <halo-jump-1@example.invalid>\r\n"));
+            lf.addMessage(mail(3, "Re: Faden", "References: <halo-jump-1@example.invalid> <halo-jump-2@example.invalid>\r\n"));
+            lf.addMessage(mail(4, "Anderes", ""));
+            await bis(() => f.getTotalMessages(false) >= 4, "Testmails in Fadentest gespeichert", 4000); await ruhig(1000);
+          }
+          const a3 = await toMail(); a3.displayFolder(f.URI); await bis(() => a3.gFolder?.URI == f.URI && a3.gDBView?.rowCount >= 2, "Ordner Fadentest angezeigt", 5000); await ruhig(500);
+          if (!a3.gViewWrapper.showThreaded) { a3.gViewWrapper.showThreaded = true; await ruhig(500); }
+          a3.gDBView.doCommand(Ci.nsMsgViewCommandType.collapseAll); await ruhig(300);
+          const hdr = n => [...f.messages].find(h => h.messageId == `halo-jump-${n}@example.invalid`);
+          const top3 = a3.top; const v = () => a3.gDBView;
+          top3.MsgDisplayMessageInFolderTab(hdr(3)); await ruhig(800);
+          const newest = { rows: v().rowCount, sel: v().numSelected, root: v().isContainer(a3.threadTree.selectedIndex) && !v().isContainerOpen(a3.threadTree.selectedIndex) };
+          v().doCommand(Ci.nsMsgViewCommandType.collapseAll); a3.threadTree.selectedIndex = -1; await ruhig(300);
+          top3.MsgDisplayMessageInFolderTab(hdr(2)); await ruhig(800);
+          const older = { rows: v().rowCount, selected: v().hdrForFirstSelectedMessage?.messageId };
+          return { newest, older };""")
+        n, o = res["newest"], res["older"]
+        return n["rows"] == 2 and n["sel"] == 3 and n["root"] and o["rows"] == 4 and o["selected"] == "halo-jump-2@example.invalid", f"{res}"
+    check("Mailliste: Sprung zur neuesten Mail lässt ihren Faden zu (Fork)", jump_keeps_thread, results)
+
     def mail_search_address():
         # Suche nach einer Adresse, die in der Karte nicht steht: wie Apple Mail ist der angezeigte Name des Absenders
         # ganz gelb, Wort für Wort (die Lücke bleibt frei); ein Wort aus dem Betreff markiert weiter nur das Wort
